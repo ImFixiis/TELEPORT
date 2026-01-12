@@ -1,0 +1,47 @@
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local player = Players.LocalPlayer
+local mouse = player:GetMouse()
+
+local rayParams = RaycastParams.new()
+rayParams.FilterType = Enum.RaycastFilterType.Blacklist
+
+local function getCharacter()
+	return player.Character or player.CharacterAdded:Wait()
+end
+
+local function getRoot(char)
+	return char:WaitForChild("HumanoidRootPart")
+end
+
+local function castRay()
+	local camera = Workspace.CurrentCamera
+	local unitRay = camera:ViewportPointToRay(mouse.X, mouse.Y)
+	rayParams.FilterDescendantsInstances = {getCharacter()}
+	return Workspace:Raycast(unitRay.Origin, unitRay.Direction * 1000, rayParams)
+end
+
+local function teleport(position)
+	local char = getCharacter()
+	local root = getRoot(char)
+	root.CFrame = CFrame.new(position + Vector3.new(0, 3, 0))
+end
+
+UserInputService.InputBegan:Connect(function(input, gp)
+	if gp then return end
+	if input.UserInputType == Enum.UserInputType.MouseButton1 then
+		local result = castRay()
+		if result then
+			teleport(result.Position)
+		end
+	end
+end)
+
+RunService.Stepped:Connect(function()
+	if not player.Character then
+		getCharacter()
+	end
+end)
